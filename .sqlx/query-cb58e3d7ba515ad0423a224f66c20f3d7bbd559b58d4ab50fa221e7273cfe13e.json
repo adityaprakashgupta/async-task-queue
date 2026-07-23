@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO tasks (id, status)\n        VALUES ($1, 'QUEUED')\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cb58e3d7ba515ad0423a224f66c20f3d7bbd559b58d4ab50fa221e7273cfe13e"
+}

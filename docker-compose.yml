@@ -1,0 +1,36 @@
+services:
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "6379:6379"
+
+  postgres:
+    image: postgres:17-alpine3.23
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: taskdb
+    ports:
+      - "5432:5432"
+    
+  api:
+    build: .
+    command: ["./api"]
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://postgres:password@postgres:5432/taskdb
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - redis
+      - postgres
+  
+  worker:
+    build: .
+    command: ["./worker"]
+    environment:
+      DATABASE_URL: postgres://postgres:password@postgres:5432/taskdb
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - redis
+      - postgres
