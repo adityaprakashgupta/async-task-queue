@@ -27,8 +27,7 @@ WORKDIR /app
 COPY --from=builder /app/target/x86_64-unknown-linux-musl/release/api ./api
 COPY --from=builder /app/target/x86_64-unknown-linux-musl/release/worker ./worker
 
-# Copy the environment file and database migrations required at startup
-COPY --from=builder /app/.env ./.env
+# Copy database migrations required at startup
 COPY --from=builder /app/migrations ./migrations
 
 CMD ["./api"]
