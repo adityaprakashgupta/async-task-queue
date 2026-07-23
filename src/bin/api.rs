@@ -1,9 +1,9 @@
 use async_task_queue::{AppState, CreateTaskRequest, TaskResponse, TaskStatus, TaskStatusResponse};
 use axum::{
+    Json, Router,
     extract::{Path, State},
     http::StatusCode,
     routing::{get, post},
-    Json, Router,
 };
 use fred::{
     interfaces::{ClientLike, StreamsInterface},
@@ -12,7 +12,19 @@ use fred::{
 use sqlx::PgPool;
 use std::env;
 use tokio::net::TcpListener;
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
 use uuid::Uuid;
+
+#[derive(OpenApi)]
+#[openapi(
+    paths(create_task, get_task),
+    components(schemas(TaskStatus, CreateTaskRequest, TaskResponse, TaskStatusResponse)),
+    tags(
+        (name = "Tasks", description = "Asynchronous task queue endpoints")
+    )
+)]
+struct ApiDoc;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -34,6 +46,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // 4. Configure Axum router
     let app = Router::new()
+        .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .route("/api/tasks", post(create_task))
         .route("/api/tasks/{id}", get(get_task))
         .with_state(state);
@@ -45,6 +58,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/tasks",
+    tag = "Tasks",
+    request_body = CreateTaskRequest,
+    responses(
+        (status = 202, description = "Task submitted successfully", body = TaskResponse),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 // POST /api/tasks
 async fn create_task(
     State(state): State<AppState>,
@@ -72,10 +95,7 @@ async fn create_task(
             false,         // nomkstream (allow creating the stream if it doesn't exist)
             None,          // maxlen (no trimming for now)
             "*",           // auto-generate the Redis entry ID
-            vec![
-                ("task_id", task_id.to_string()),
-                ("payload", req.payload),
-            ],
+            vec![("task_id", task_id.to_string()), ("payload", req.payload)],
         )
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -91,6 +111,19 @@ async fn create_task(
     ))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/tasks/{id}",
+    tag = "Tasks",
+    params(
+        ("id" = Uuid, Path, description = "The UUID of the task to retrieve")
+    ),
+    responses(
+        (status = 200, description = "Task found", body = TaskStatusResponse),
+        (status = 404, description = "Task not found"),
+        (status = 500, description = "Internal Server Error")
+    )
+)]
 // GET /api/tasks/:id
 async fn get_task(
     State(state): State<AppState>,

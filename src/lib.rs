@@ -2,6 +2,7 @@ use fred::clients::RedisClient;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool, Type};
 use uuid::Uuid;
+use utoipa::ToSchema;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -9,8 +10,8 @@ pub struct AppState {
     pub redis: RedisClient,
 }
 
-// Map the PostgreSQL ENUM exactly as created in Phase 1
-#[derive(Type, Serialize, Deserialize, Debug, Clone)]
+// Map the PostgreSQL ENUM
+#[derive(Type, Serialize, Deserialize, Debug, Clone, ToSchema)]
 #[sqlx(type_name = "task_status", rename_all = "UPPERCASE")]
 pub enum TaskStatus {
     Queued,
@@ -19,21 +20,22 @@ pub enum TaskStatus {
     Failed,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct CreateTaskRequest {
     pub payload: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct TaskResponse {
     pub task_id: Uuid,
     pub status: TaskStatus,
     pub message: String,
 }
 
-#[derive(Serialize, FromRow)]
+#[derive(Serialize, FromRow, ToSchema)]
 pub struct TaskStatusResponse {
     pub id: Uuid,
     pub status: TaskStatus,
+    #[schema(value_type = Option<Object>)]
     pub result: Option<serde_json::Value>,
 }
