@@ -3,7 +3,7 @@ FROM rust:1-slim-bookworm AS builder
 WORKDIR /app
 
 # Install musl-tools to allow static linking on Debian
-RUN apt-get update && apt-get install -y musl-tools && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y musl-tools curl unzip && rm -rf /var/lib/apt/lists/*
 
 # Add the static musl target to the Rust toolchain
 RUN rustup target add x86_64-unknown-linux-musl
